@@ -16,8 +16,9 @@ import { MediaCard } from "./media-card";
 import { MediaForm } from "./media-form";
 import { MediaDetailDialog } from "./media-detail-dialog";
 import { FAB } from "@/components/layout/fab";
-import { useMedia } from "@/hooks/use-media";
-import { Search, Plus, ArrowUpDown, BookOpen, Tv } from "lucide-react";
+import { useInfiniteMedia } from "@/hooks/use-media";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Search, Plus, ArrowUpDown, BookOpen, Tv, Loader2 } from "lucide-react";
 
 interface MediaListProps {
   type?: MediaType;
@@ -89,23 +90,40 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
     ? TYPE_FILTERS.filter((f) => f.value === "ALL" || types.includes(f.value as MediaType))
     : TYPE_FILTERS;
 
-  // Build filters
+  const debouncedSearch = useDebouncedValue(search.trim());
+
+  // Build filters. A `types` page (Watch/Read) is filtered on the server too,
+  // so totals and pages match what is shown.
   const filters = {
     type: type || (typeFilter !== "ALL" ? typeFilter : undefined),
+    types: !type && typeFilter === "ALL" ? types : undefined,
     category: category,
     status: statusFilter !== "ALL" ? statusFilter : undefined,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     sortBy,
     sortOrder,
   };
 
-  const { data: allMedia, isLoading } = useMedia(filters);
+  const {
+    data,
+    isLoading,
+    isPlaceholderData,
+    isFetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteMedia(filters);
 
-  // If types array is provided and no specific type filter selected, filter client-side
-  const media =
-    types && typeFilter === "ALL"
-      ? allMedia?.filter((m) => types.includes(m.type))
-      : allMedia;
+  // Offset pages can overlap if the list changed between page loads (e.g. an
+  // edit in another tab), so keep the first copy of each item
+  const media = data
+    ? Array.from(
+        new Map(
+          data.pages.flatMap((page) => page.items).map((item) => [item.id, item])
+        ).values()
+      )
+    : undefined;
+  const total = data?.pages[0]?.total ?? 0;
 
   const handleEdit = (item: MediaItem) => {
     setEditMedia(item);
@@ -142,7 +160,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
         <div>
           <h1 className="text-2xl font-bold">{title || "My List"}</h1>
           <p className="text-sm text-muted-foreground">
-            {media?.length || 0} items
+            {isPlaceholderData ? "Loading..." : `${total} ${total === 1 ? "item" : "items"}`}
           </p>
         </div>
         <Button
@@ -235,16 +253,39 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
           ))}
         </div>
       ) : media && media.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {media.map((item) => (
-            <MediaCard
-              key={item.id}
-              media={item}
-              onEdit={handleEdit}
-              onViewDetail={handleViewDetail}
-            />
-          ))}
-        </div>
+        <>
+          <div
+            className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 transition-opacity ${
+              isPlaceholderData ? "opacity-60" : ""
+            }`}
+            aria-busy={isPlaceholderData}
+          >
+            {media.map((item) => (
+              <MediaCard
+                key={item.id}
+                media={item}
+                onEdit={handleEdit}
+                onViewDetail={handleViewDetail}
+              />
+            ))}
+          </div>
+          {/* Hidden while the previous filter's results are shown, and
+              disabled during a refetch so it can't cancel it */}
+          {hasNextPage && !isPlaceholderData && (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                onClick={() => fetchNextPage()}
+                disabled={isFetching}
+              >
+                {isFetchingNextPage && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Load more ({media.length} of {total})
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           {isWatchSection ? (

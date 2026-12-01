@@ -1,12 +1,19 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { MediaItem, MediaType, MediaCategory, TrackStatus } from "@prisma/client";
 import { toast } from "sonner";
-import { CreateMediaInput, UpdateMediaInput } from "@/lib/validations";
+import { CreateMediaInput, MEDIA_PAGE_SIZE, UpdateMediaInput } from "@/lib/validations";
 
-interface MediaFilters {
+export interface MediaFilters {
   type?: MediaType;
+  types?: MediaType[];
   category?: MediaCategory;
   status?: TrackStatus;
   search?: string;
@@ -14,29 +21,76 @@ interface MediaFilters {
   sortOrder?: "asc" | "desc";
 }
 
-export function useMedia(filters?: MediaFilters) {
+export interface MediaPage {
+  items: MediaItem[];
+  total: number;
+  nextOffset: number | null;
+}
+
+export interface MediaStats {
+  total: number;
+  byStatus: Record<TrackStatus, number>;
+}
+
+function mediaUrl(filters: MediaFilters | undefined, limit: number, offset: number) {
   const queryParams = new URLSearchParams();
 
   if (filters?.type) queryParams.set("type", filters.type);
+  if (filters?.types?.length) queryParams.set("types", filters.types.join(","));
   if (filters?.category) queryParams.set("category", filters.category);
   if (filters?.status) queryParams.set("status", filters.status);
   if (filters?.search) queryParams.set("search", filters.search);
   if (filters?.sortBy) queryParams.set("sortBy", filters.sortBy);
   if (filters?.sortOrder) queryParams.set("sortOrder", filters.sortOrder);
+  queryParams.set("limit", String(limit));
+  if (offset > 0) queryParams.set("offset", String(offset));
 
-  const queryString = queryParams.toString();
-  const url = `/api/media${queryString ? `?${queryString}` : ""}`;
+  return `/api/media?${queryParams.toString()}`;
+}
 
+async function fetchMediaPage(url: string): Promise<MediaPage> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("Failed to fetch media");
+  }
+  return response.json();
+}
+
+// A single page, e.g. the dashboard's recent activity
+export function useMediaPage(filters?: MediaFilters, limit = MEDIA_PAGE_SIZE) {
   return useQuery({
-    queryKey: ["media", filters],
-    queryFn: async (): Promise<MediaItem[]> => {
-      const response = await fetch(url);
+    queryKey: ["media", "page", filters, limit],
+    queryFn: () => fetchMediaPage(mediaUrl(filters, limit, 0)),
+    // Keep showing the previous results while a new search loads
+    placeholderData: keepPreviousData,
+    staleTime: 5000, // Consider data fresh for 5 seconds
+  });
+}
+
+// Pages loaded one after another ("Load more")
+export function useInfiniteMedia(filters?: MediaFilters) {
+  return useInfiniteQuery({
+    queryKey: ["media", "infinite", filters],
+    queryFn: ({ pageParam }) =>
+      fetchMediaPage(mediaUrl(filters, MEDIA_PAGE_SIZE, pageParam)),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage.nextOffset,
+    placeholderData: keepPreviousData,
+    staleTime: 5000,
+  });
+}
+
+export function useMediaStats() {
+  return useQuery({
+    queryKey: ["media", "stats"],
+    queryFn: async (): Promise<MediaStats> => {
+      const response = await fetch("/api/media/stats");
       if (!response.ok) {
-        throw new Error("Failed to fetch media");
+        throw new Error("Failed to fetch media stats");
       }
       return response.json();
     },
-    staleTime: 5000, // Consider data fresh for 5 seconds
+    staleTime: 5000,
   });
 }
 

@@ -23,11 +23,12 @@ export async function GET(request: Request) {
         { status: 400 }
       );
     }
-    const { type, category, status, search, sortBy, sortOrder } = query.data;
+    const { type, types, category, status, search, sortBy, sortOrder, limit, offset } =
+      query.data;
 
     const where: Prisma.MediaItemWhereInput = {
       userId: user.id,
-      type,
+      type: type ?? (types?.length ? { in: types } : undefined),
       category,
       status,
     };
@@ -39,14 +40,20 @@ export async function GET(request: Request) {
       ];
     }
 
-    const media = await prisma.mediaItem.findMany({
-      where,
-      orderBy: {
-        [sortBy]: sortOrder,
-      },
-    });
+    const [items, total] = await Promise.all([
+      prisma.mediaItem.findMany({
+        where,
+        // id as a tiebreaker keeps offset pages stable when sort values match
+        orderBy: [{ [sortBy]: sortOrder }, { id: "asc" }],
+        skip: offset,
+        take: limit,
+      }),
+      prisma.mediaItem.count({ where }),
+    ]);
 
-    return NextResponse.json(media);
+    const nextOffset = offset + items.length < total ? offset + items.length : null;
+
+    return NextResponse.json({ items, total, nextOffset });
   } catch (error) {
     console.error("Get media error:", error);
     return NextResponse.json(

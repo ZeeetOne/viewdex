@@ -6,36 +6,31 @@ import { Input } from "@/components/ui/input";
 import { MediaCard } from "@/components/media/media-card";
 import { MediaForm } from "@/components/media/media-form";
 import { MediaDetailDialog } from "@/components/media/media-detail-dialog";
-import { useMedia } from "@/hooks/use-media";
+import { useMediaPage } from "@/hooks/use-media";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { MediaItem } from "@prisma/client";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search, X } from "lucide-react";
 
 export function RecentActivity() {
-  // Use same query as StatsCards (no filters) to avoid duplicate API calls
-  const { data: media, isLoading } = useMedia();
   const [showForm, setShowForm] = useState(false);
   const [editMedia, setEditMedia] = useState<MediaItem | null>(null);
   const [showDetail, setShowDetail] = useState(false);
   const [detailMedia, setDetailMedia] = useState<MediaItem | null>(null);
   const [search, setSearch] = useState("");
 
-  const query = search.trim().toLowerCase();
+  const query = useDebouncedValue(search.trim());
   const isSearching = query.length > 0;
 
-  // Sort by updatedAt client-side; filter the already-loaded list when searching
-  // (no extra API call), otherwise take the first 6
-  const sortedMedia = media
-    ?.slice()
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  const recentMedia = isSearching
-    ? sortedMedia?.filter(
-        (item) =>
-          item.title.toLowerCase().includes(query) ||
-          item.notes?.toLowerCase().includes(query)
-      )
-    : sortedMedia?.slice(0, 6);
+  // Only the 6 most recent entries, or the first page of search results,
+  // instead of the whole list
+  const { data, isLoading, isPlaceholderData } = useMediaPage(
+    { search: query || undefined, sortBy: "updatedAt", sortOrder: "desc" },
+    isSearching ? 30 : 6
+  );
+  const recentMedia = data?.items;
+  const total = data?.total ?? 0;
 
   const handleEdit = (item: MediaItem) => {
     setEditMedia(item);
@@ -80,9 +75,13 @@ export function RecentActivity() {
         <CardHeader className="space-y-4">
           <div className="flex flex-row items-center justify-between">
             <CardTitle>
-              {isSearching ? `Search Results (${recentMedia?.length ?? 0})` : "Recent Activity"}
+              {!isSearching
+                ? "Recent Activity"
+                : isPlaceholderData
+                  ? "Searching..."
+                  : `Search Results (${total})`}
             </CardTitle>
-            {!isSearching && media && media.length > 6 && (
+            {!isSearching && total > 6 && (
               <Link
                 href="/dashboard/all"
                 className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1"
@@ -98,6 +97,7 @@ export function RecentActivity() {
               placeholder="Search title or notes..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              maxLength={200}
               className="pl-9 pr-9"
             />
             {search && (
@@ -114,14 +114,24 @@ export function RecentActivity() {
         </CardHeader>
         <CardContent>
           {recentMedia && recentMedia.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 transition-opacity ${
+                isPlaceholderData ? "opacity-60" : ""
+              }`}
+              aria-busy={isPlaceholderData}
+            >
               {recentMedia.map((item) => (
                 <MediaCard key={item.id} media={item} onEdit={handleEdit} onViewDetail={handleViewDetail} />
               ))}
+              {isSearching && !isPlaceholderData && total > recentMedia.length && (
+                <p className="col-span-full text-center text-sm text-muted-foreground">
+                  Showing {recentMedia.length} of {total} matches. Try a more specific keyword.
+                </p>
+              )}
             </div>
           ) : isSearching ? (
             <div className="py-8 text-center text-muted-foreground">
-              <p>No entries match &quot;{search.trim()}&quot;</p>
+              <p>No entries match &quot;{query}&quot;</p>
               <p className="text-sm">Try a different keyword</p>
             </div>
           ) : (

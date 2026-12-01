@@ -2,11 +2,11 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMedia } from "@/hooks/use-media";
+import { useMediaStats } from "@/hooks/use-media";
 import { Tv, CheckCircle, Clock, List } from "lucide-react";
 
 export function StatsCards() {
-  const { data: media, isLoading } = useMedia();
+  const { data, isLoading } = useMediaStats();
 
   if (isLoading) {
     return (
@@ -27,10 +27,10 @@ export function StatsCards() {
   }
 
   const stats = {
-    total: media?.length || 0,
-    watching: media?.filter((m) => m.status === "IN_PROGRESS").length || 0,
-    completed: media?.filter((m) => m.status === "COMPLETED").length || 0,
-    planned: media?.filter((m) => m.status === "PLANNED").length || 0,
+    total: data?.total ?? 0,
+    watching: data?.byStatus.IN_PROGRESS ?? 0,
+    completed: data?.byStatus.COMPLETED ?? 0,
+    planned: data?.byStatus.PLANNED ?? 0,
   };
 
   const statItems = [
