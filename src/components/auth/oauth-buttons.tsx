@@ -2,10 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { OAUTH_NEXT_COOKIE } from "@/lib/safe-redirect";
 import { useState } from "react";
 
-// `next` is where the OAuth callback sends the user afterwards; the callback
-// validates it again
+// `next` is where the OAuth callback sends the user afterwards. The callback
+// reads it from a cookie and validates it again.
 export function OAuthButtons({ next }: { next?: string }) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -13,12 +14,16 @@ export function OAuthButtons({ next }: { next?: string }) {
     setIsLoading(true);
     const supabase = createClient();
 
+    // Always write the cookie (empty + expired when there is no `next`) so a
+    // value left over from an abandoned sign-in can't be picked up
+    document.cookie = `${OAUTH_NEXT_COOKIE}=${next ? encodeURIComponent(next) : ""}; Path=/api/auth/callback; Max-Age=${next ? 600 : 0}; SameSite=Lax${
+      window.location.protocol === "https:" ? "; Secure" : ""
+    }`;
+
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/api/auth/callback${
-          next ? `?next=${encodeURIComponent(next)}` : ""
-        }`,
+        redirectTo: `${window.location.origin}/api/auth/callback`,
       },
     });
   };
