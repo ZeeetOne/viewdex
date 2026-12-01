@@ -18,10 +18,14 @@ BEGIN
      AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
     REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA public
-      REVOKE ALL ON TABLES FROM anon, authenticated;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA public
-      REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+    -- Tables are created by postgres (Prisma connects as postgres through
+    -- the Supabase pooler), so change postgres's defaults explicitly.
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN
+      ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+        REVOKE ALL ON TABLES FROM anon, authenticated;
+      ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+        REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+    END IF;
   END IF;
 END
 $$;
