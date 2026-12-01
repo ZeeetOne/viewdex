@@ -49,17 +49,25 @@ A media tracking web application for tracking your anime, manga, manhwa, and don
    ```
    Fill in your Supabase credentials.
 
-4. Push database schema:
+4. Enable the `pg_trgm` extension (used by the search indexes) in the
+   Supabase SQL editor of a **new** project:
+   ```sql
+   create extension if not exists pg_trgm with schema extensions;
+   ```
+
+5. Push database schema (new/empty database only):
    ```bash
    npx prisma db push
    ```
+   > ⚠️ Do not run `db push` against the production database: it drops any
+   > table or column that is not in `prisma/schema.prisma`.
 
-5. Run the development server:
+6. Run the development server:
    ```bash
    npm run dev
    ```
 
-6. Open [http://localhost:3000](http://localhost:3000)
+7. Open [http://localhost:3000](http://localhost:3000)
 
 ## Environment Variables
 
