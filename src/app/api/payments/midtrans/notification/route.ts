@@ -21,8 +21,9 @@ export async function POST(request: Request) {
     // 200 for every handled outcome, so Midtrans stops retrying
     return NextResponse.json({ ok: true, result: outcome.result });
   } catch (error) {
-    // 500 makes Midtrans retry later
+    // 503 rather than 500: Midtrans retries a 503 up to four times over a
+    // few hours, a 500 only once. An admin can also re-check the order.
     console.error("Midtrans notification error:", error);
-    return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+    return NextResponse.json({ error: "Processing failed" }, { status: 503 });
   }
 }

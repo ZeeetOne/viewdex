@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { useState } from "react";
 
-export function OAuthButtons() {
+// `next` is where the OAuth callback sends the user afterwards; the callback
+// validates it again
+export function OAuthButtons({ next }: { next?: string }) {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleGoogleLogin = async () => {
@@ -14,7 +16,9 @@ export function OAuthButtons() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/api/auth/callback`,
+        redirectTo: `${window.location.origin}/api/auth/callback${
+          next ? `?next=${encodeURIComponent(next)}` : ""
+        }`,
       },
     });
   };

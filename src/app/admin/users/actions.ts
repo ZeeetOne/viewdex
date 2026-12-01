@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { PLAN_CHOICES, type PlanChoice } from "@/lib/plan";
+import { applyPremiumPayment } from "@/lib/payments";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,4 +50,40 @@ export async function setUserPlan(
 
   revalidatePath("/admin/users");
   return { ok: true };
+}
+
+const recheckOrderSchema = z.string().trim().min(1).max(50);
+
+// For a paid order whose notification never got through: asks Midtrans for
+// the order's status and applies it exactly like the webhook would
+export async function recheckOrder(
+  orderId: string
+): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  await requireAdmin();
+
+  const parsed = recheckOrderSchema.safeParse(orderId);
+  if (!parsed.success) {
+    return { ok: false, error: "Enter an order id" };
+  }
+
+  try {
+    const outcome = await applyPremiumPayment(parsed.data);
+    revalidatePath("/admin/users");
+    switch (outcome.result) {
+      case "applied":
+        return {
+          ok: true,
+          message: `Premium applied until ${outcome.planExpiresAt.toLocaleDateString()}`,
+        };
+      case "already_applied":
+        return { ok: true, message: "This order was already applied" };
+      case "unpaid":
+        return { ok: false, error: `Not paid (status: ${outcome.transactionStatus})` };
+      case "ignored":
+        return { ok: false, error: `Ignored: ${outcome.reason}` };
+    }
+  } catch (error) {
+    console.error("Recheck order error:", error);
+    return { ok: false, error: "Could not reach Midtrans or the database" };
+  }
 }

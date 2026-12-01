@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { loginSchema, type LoginInput } from "@/lib/validations";
 import { Eye, EyeOff } from "lucide-react";
 
-export function LoginForm() {
+export function LoginForm({ redirectTo = "/dashboard" }: { redirectTo?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
@@ -59,7 +59,7 @@ export function LoginForm() {
       toast.success("Welcome back!");
       // Drop anything cached for a previous account in this tab
       await clearClientCaches(queryClient);
-      router.push("/dashboard");
+      router.push(redirectTo);
       router.refresh();
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -146,7 +146,7 @@ export function LoginForm() {
           </span>
         </div>
       </div>
-      <OAuthButtons />
+      <OAuthButtons next={redirectTo} />
       <p className="text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link

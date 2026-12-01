@@ -138,11 +138,13 @@ export async function getTransactionStatus(
       cache: "no-store",
     }
   );
+  // Unknown orders come back as HTTP 200 with status_code "404" (sandbox),
+  // but accept a plain HTTP 404 as well
+  if (response.status === 404) return null;
   if (!response.ok) {
     throw new Error(`Midtrans status error ${response.status}`);
   }
 
-  // Midtrans answers unknown orders with HTTP 200 and status_code 404
   const data = (await response.json()) as MidtransStatus;
   if (data.status_code === "404") return null;
   return data;
