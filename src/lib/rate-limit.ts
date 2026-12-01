@@ -35,6 +35,7 @@ const limiters = {
   login: createLimiter("login", 5, "1 m"),
   register: createLimiter("register", 3, "1 h"),
   checkUsername: createLimiter("check-username", 30, "1 m"),
+  checkout: createLimiter("checkout", 5, "10 m"),
 };
 
 export function getClientIp(request: Request) {
