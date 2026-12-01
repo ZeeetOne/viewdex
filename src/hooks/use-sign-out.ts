@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { clearMediaFormDraft } from "@/hooks/use-media-form-draft";
 
 // Signing out and in again is a client-side navigation, so the React Query
 // cache would otherwise survive and show the previous account's data to the
 // next one until it refetches.
 export async function clearClientCaches(queryClient: QueryClient) {
   queryClient.clear();
+  // An unsaved add/edit form belongs to this account too
+  clearMediaFormDraft();
 
   // Service worker caches (next-pwa) can hold pages rendered for this user
   if (typeof window !== "undefined" && "caches" in window) {

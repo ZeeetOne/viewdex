@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { MediaItem, MediaType, MediaCategory, TrackStatus } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,12 +33,19 @@ import {
 } from "@/lib/media-utils";
 import { CreateMediaInput } from "@/lib/validations";
 import { Loader2 } from "lucide-react";
+import {
+  clearMediaFormDraft,
+  findMediaFormDraft,
+  writeMediaFormDraft,
+} from "@/hooks/use-media-form-draft";
 
 interface MediaFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editMedia?: MediaItem | null;
   filterCategory?: MediaCategory; // Optional: filter types by category
+  // Names this form among the others on the page, for restoring its draft
+  draftHost: string;
 }
 
 const ALL_MEDIA_TYPES: MediaType[] = [
@@ -87,14 +94,27 @@ function MediaFormContent({
   editMedia,
   onOpenChange,
   filterCategory,
+  draftHost,
 }: Omit<MediaFormProps, "open">) {
   const createMedia = useCreateMedia();
   const updateMedia = useUpdateMedia();
   const isEditing = !!editMedia;
 
-  const [formData, setFormData] = useState<CreateMediaInput>(() =>
-    getInitialFormData(editMedia, filterCategory)
+  const [formData, setFormData] = useState<CreateMediaInput>(
+    () =>
+      findMediaFormDraft(draftHost, editMedia)?.formData ??
+      getInitialFormData(editMedia, filterCategory)
   );
+
+  // Keep the input across a page reload until the form is saved or closed
+  useEffect(() => {
+    writeMediaFormDraft({
+      host: draftHost,
+      path: window.location.pathname,
+      editMedia: editMedia ?? null,
+      formData,
+    });
+  }, [draftHost, editMedia, formData]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -347,18 +367,31 @@ function MediaFormContent({
   );
 }
 
-export function MediaForm({ open, onOpenChange, editMedia, filterCategory }: MediaFormProps) {
+export function MediaForm({
+  open,
+  onOpenChange,
+  editMedia,
+  filterCategory,
+  draftHost,
+}: MediaFormProps) {
   // Use key to reset form state when editMedia changes or dialog opens
   const formKey = editMedia?.id ?? "new";
 
+  // Saved, cancelled or dismissed: the draft is no longer wanted
+  const handleOpenChange = (next: boolean) => {
+    if (!next) clearMediaFormDraft();
+    onOpenChange(next);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
         <MediaFormContent
           key={`${formKey}-${open}-${filterCategory}`}
           editMedia={editMedia}
-          onOpenChange={onOpenChange}
+          onOpenChange={handleOpenChange}
           filterCategory={filterCategory}
+          draftHost={draftHost}
         />
       </DialogContent>
     </Dialog>
