@@ -84,8 +84,17 @@ export const updateProgressSchema = z.object({
 const optionalParam = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === "" || v === null ? undefined : v), schema.optional());
 
+export const MEDIA_PAGE_SIZE = 30;
+
 export const mediaQuerySchema = z.object({
   type: optionalParam(z.enum(MEDIA_TYPES, "Invalid type")),
+  // Comma-separated, e.g. ?types=ANIME,DONGHUA,MOVIE
+  types: optionalParam(
+    z
+      .string()
+      .transform((v) => v.split(",").filter(Boolean))
+      .pipe(z.array(z.enum(MEDIA_TYPES, "Invalid types")).max(MEDIA_TYPES.length))
+  ),
   category: optionalParam(z.enum(MEDIA_CATEGORIES, "Invalid category")),
   status: optionalParam(z.enum(TRACK_STATUSES, "Invalid status")),
   search: optionalParam(z.string().trim().max(200, "Search is too long")),
@@ -98,6 +107,12 @@ export const mediaQuerySchema = z.object({
   sortOrder: optionalParam(z.enum(["asc", "desc"], "Invalid sortOrder")).transform(
     (v) => v ?? "desc"
   ),
+  limit: optionalParam(
+    z.coerce.number("Invalid limit").int("Invalid limit").min(1, "Invalid limit").max(100, "Invalid limit")
+  ).transform((v) => v ?? MEDIA_PAGE_SIZE),
+  offset: optionalParam(
+    z.coerce.number("Invalid offset").int("Invalid offset").min(0, "Invalid offset")
+  ).transform((v) => v ?? 0),
 });
 
 // Types
