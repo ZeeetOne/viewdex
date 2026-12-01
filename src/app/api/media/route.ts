@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/db";
-import { createMediaSchema } from "@/lib/validations";
+import { createMediaSchema, mediaQuerySchema } from "@/lib/validations";
 import { NextResponse } from "next/server";
-import { MediaType, MediaCategory, TrackStatus } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
   try {
@@ -16,30 +16,21 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get("type") as MediaType | null;
-    const category = searchParams.get("category") as MediaCategory | null;
-    const status = searchParams.get("status") as TrackStatus | null;
-    const search = searchParams.get("search");
-    const SORTABLE_FIELDS = ["updatedAt", "createdAt", "title", "rating", "progress", "status"];
-    const sortByParam = searchParams.get("sortBy");
-    const sortBy = sortByParam && SORTABLE_FIELDS.includes(sortByParam) ? sortByParam : "updatedAt";
-    const sortOrder = searchParams.get("sortOrder") === "asc" ? "asc" : "desc";
+    const query = mediaQuerySchema.safeParse(Object.fromEntries(searchParams));
+    if (!query.success) {
+      return NextResponse.json(
+        { error: query.error.issues[0].message },
+        { status: 400 }
+      );
+    }
+    const { type, category, status, search, sortBy, sortOrder } = query.data;
 
-    const where: Record<string, unknown> = {
+    const where: Prisma.MediaItemWhereInput = {
       userId: user.id,
+      type,
+      category,
+      status,
     };
-
-    if (type) {
-      where.type = type;
-    }
-
-    if (category) {
-      where.category = category;
-    }
-
-    if (status) {
-      where.status = status;
-    }
 
     if (search) {
       where.OR = [
