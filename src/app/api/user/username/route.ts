@@ -2,19 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
+import { usernameSchema } from "@/lib/validations";
 
 const COOLDOWN_DAYS = 30;
 
 const updateUsernameSchema = z.object({
-  username: z
-    .string()
-    .min(3, "Username must be at least 3 characters")
-    .max(20, "Username must be at most 20 characters")
-    .regex(
-      /^[a-zA-Z0-9_]+$/,
-      "Username can only contain letters, numbers, and underscores"
-    )
-    .transform((val) => val.toLowerCase()),
+  username: usernameSchema,
 });
 
 export async function PATCH(request: Request) {

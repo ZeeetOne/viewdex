@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { usernameSchema } from "@/lib/validations";
 import { NextResponse } from "next/server";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -8,36 +9,24 @@ export async function GET(request: Request) {
     if (limited) return limited;
 
     const { searchParams } = new URL(request.url);
-    const username = searchParams.get("username");
+    const rawUsername = searchParams.get("username");
 
-    if (!username) {
+    if (!rawUsername) {
       return NextResponse.json(
         { error: "Username is required" },
         { status: 400 }
       );
     }
 
-    // Validate username format
-    if (username.length < 3) {
+    // Validate format and normalize case
+    const result = usernameSchema.safeParse(rawUsername);
+    if (!result.success) {
       return NextResponse.json({
         available: false,
-        reason: "Username must be at least 3 characters",
+        reason: result.error.issues[0].message,
       });
     }
-
-    if (username.length > 20) {
-      return NextResponse.json({
-        available: false,
-        reason: "Username must be at most 20 characters",
-      });
-    }
-
-    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      return NextResponse.json({
-        available: false,
-        reason: "Username can only contain letters, numbers, and underscores",
-      });
-    }
+    const username = result.data;
 
     // Check if username exists
     const existingUser = await prisma.user.findUnique({
