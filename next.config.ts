@@ -13,14 +13,8 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
-  },
+  // No remotePatterns: remote covers render with `unoptimized`, so allowing
+  // any host would only turn /_next/image into an open image proxy.
   // Empty turbopack config to allow PWA webpack config to work
   turbopack: {},
 };
