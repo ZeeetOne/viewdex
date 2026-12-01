@@ -21,17 +21,24 @@ const supabaseOrigins = supabaseUrl
   ? [new URL(supabaseUrl).origin, `wss://${new URL(supabaseUrl).host}`]
   : ["https://*.supabase.co", "wss://*.supabase.co"];
 
+// Vercel injects its feedback toolbar into preview deployments only
+const isPreview = process.env.VERCEL_ENV === "preview";
+const vercelLive = isPreview ? " https://vercel.live" : "";
+
 // 'unsafe-inline' scripts are needed for Next.js hydration data and the
 // next-themes no-flash script without moving every page to nonce-based
 // dynamic rendering. Dev also needs 'unsafe-eval' for React Refresh.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${vercelLive}`,
   "style-src 'self' 'unsafe-inline'",
   // Covers and avatars come from arbitrary user-supplied HTTPS URLs
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigins.join(" ")}`,
+  `connect-src 'self' ${supabaseOrigins.join(" ")}${
+    isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""
+  }`,
+  `frame-src 'self'${vercelLive}`,
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",
@@ -51,7 +58,8 @@ const securityHeaders = [
   },
   {
     key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains; preload",
+    // No "preload": submitting a domain to the preload list is hard to undo
+    value: "max-age=63072000; includeSubDomains",
   },
 ];
 
