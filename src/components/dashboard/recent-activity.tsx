@@ -8,14 +8,19 @@ import { MediaForm } from "@/components/media/media-form";
 import { MediaDetailDialog } from "@/components/media/media-detail-dialog";
 import { useMediaPage } from "@/hooks/use-media";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useMediaFormState } from "@/hooks/use-media-form-draft";
 import { MediaItem } from "@prisma/client";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search, X } from "lucide-react";
 
 export function RecentActivity() {
-  const [showForm, setShowForm] = useState(false);
-  const [editMedia, setEditMedia] = useState<MediaItem | null>(null);
+  const {
+    open: showForm,
+    editMedia,
+    openForm,
+    closeForm: handleCloseForm,
+  } = useMediaFormState("recent-activity");
   const [showDetail, setShowDetail] = useState(false);
   const [detailMedia, setDetailMedia] = useState<MediaItem | null>(null);
   const [search, setSearch] = useState("");
@@ -32,15 +37,7 @@ export function RecentActivity() {
   const recentMedia = data?.items;
   const total = data?.total ?? 0;
 
-  const handleEdit = (item: MediaItem) => {
-    setEditMedia(item);
-    setShowForm(true);
-  };
-
-  const handleCloseForm = () => {
-    setShowForm(false);
-    setEditMedia(null);
-  };
+  const handleEdit = (item: MediaItem) => openForm(item);
 
   const handleViewDetail = (item: MediaItem) => {
     setDetailMedia(item);
@@ -147,6 +144,7 @@ export function RecentActivity() {
         open={showForm}
         onOpenChange={handleCloseForm}
         editMedia={editMedia}
+        draftHost="recent-activity"
       />
 
       <MediaDetailDialog

@@ -8,7 +8,10 @@ const withPWA = withPWAInit({
   // signed in on the same device.
   cacheOnFrontEndNav: false,
   aggressiveFrontEndNavCaching: false,
-  reloadOnOnline: true,
+  // Off: the reload ran whenever a phone's connection came back, often just
+  // from switching apps, and threw away a half-filled form. React Query
+  // refetches on reconnect by itself.
+  reloadOnOnline: false,
   disable: process.env.NODE_ENV === "development",
   workboxOptions: {
     disableDevLogs: true,

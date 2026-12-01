@@ -18,6 +18,7 @@ import { MediaDetailDialog } from "./media-detail-dialog";
 import { FAB } from "@/components/layout/fab";
 import { useInfiniteMedia } from "@/hooks/use-media";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useMediaFormState } from "@/hooks/use-media-form-draft";
 import { Search, Plus, ArrowUpDown, BookOpen, Tv, Loader2 } from "lucide-react";
 
 interface MediaListProps {
@@ -66,8 +67,12 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
   const [typeFilter, setTypeFilter] = useState<MediaType | "ALL">("ALL");
   const [sortBy, setSortBy] = useState("updatedAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-  const [showForm, setShowForm] = useState(false);
-  const [editMedia, setEditMedia] = useState<MediaItem | null>(null);
+  const {
+    open: showForm,
+    editMedia,
+    openForm,
+    closeForm: handleCloseForm,
+  } = useMediaFormState("media-list");
   const [showDetail, setShowDetail] = useState(false);
   const [detailMedia, setDetailMedia] = useState<MediaItem | null>(null);
 
@@ -125,15 +130,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
     : undefined;
   const total = data?.pages[0]?.total ?? 0;
 
-  const handleEdit = (item: MediaItem) => {
-    setEditMedia(item);
-    setShowForm(true);
-  };
-
-  const handleCloseForm = () => {
-    setShowForm(false);
-    setEditMedia(null);
-  };
+  const handleEdit = (item: MediaItem) => openForm(item);
 
   const handleViewDetail = (item: MediaItem) => {
     setDetailMedia(item);
@@ -164,7 +161,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
           </p>
         </div>
         <Button
-          onClick={() => setShowForm(true)}
+          onClick={() => openForm()}
           className="hidden sm:inline-flex"
         >
           <Plus className="mr-2 h-4 w-4" />
@@ -302,7 +299,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
               : "Add your first entry to get started!"}
           </p>
           {!search && (
-            <Button onClick={() => setShowForm(true)} className="mt-4">
+            <Button onClick={() => openForm()} className="mt-4">
               <Plus className="mr-2 h-4 w-4" />
               Track New
             </Button>
@@ -311,13 +308,14 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
       )}
 
       {/* FAB for mobile */}
-      <FAB onClick={() => setShowForm(true)} />
+      <FAB onClick={() => openForm()} />
 
       {/* Media Form Dialog */}
       <MediaForm
         open={showForm}
         onOpenChange={handleCloseForm}
         editMedia={editMedia}
+        draftHost="media-list"
         filterCategory={effectiveCategory}
       />
 

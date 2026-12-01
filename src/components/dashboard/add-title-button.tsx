@@ -1,25 +1,26 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MediaForm } from "@/components/media/media-form";
 import { FAB } from "@/components/layout/fab";
 import { Plus } from "lucide-react";
+import { useMediaFormState } from "@/hooks/use-media-form-draft";
 
 export function AddTitleButton() {
-  const [showForm, setShowForm] = useState(false);
+  const { open, openForm, closeForm } = useMediaFormState("add-title");
 
   return (
     <>
-      <Button onClick={() => setShowForm(true)} className="hidden sm:inline-flex">
+      <Button onClick={() => openForm()} className="hidden sm:inline-flex">
         <Plus className="mr-2 h-4 w-4" />
         Track New
       </Button>
-      <FAB onClick={() => setShowForm(true)} />
+      <FAB onClick={() => openForm()} />
       <MediaForm
-        open={showForm}
-        onOpenChange={() => setShowForm(false)}
+        open={open}
+        onOpenChange={closeForm}
         editMedia={null}
+        draftHost="add-title"
       />
     </>
   );
