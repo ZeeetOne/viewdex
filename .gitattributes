@@ -1,0 +1,3 @@
+# Prisma stores a checksum of each migration; keep line endings stable on
+# every OS so already-applied migrations never look modified.
+prisma/migrations/** text eol=lf
