@@ -107,12 +107,22 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
   const {
     data,
     isLoading,
+    isPlaceholderData,
+    isFetching,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteMedia(filters);
 
-  const media = data?.pages.flatMap((page) => page.items);
+  // Offset pages can overlap if the list changed between page loads (e.g. an
+  // edit in another tab), so keep the first copy of each item
+  const media = data
+    ? Array.from(
+        new Map(
+          data.pages.flatMap((page) => page.items).map((item) => [item.id, item])
+        ).values()
+      )
+    : undefined;
   const total = data?.pages[0]?.total ?? 0;
 
   const handleEdit = (item: MediaItem) => {
@@ -150,7 +160,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
         <div>
           <h1 className="text-2xl font-bold">{title || "My List"}</h1>
           <p className="text-sm text-muted-foreground">
-            {total} {total === 1 ? "item" : "items"}
+            {isPlaceholderData ? "Loading..." : `${total} ${total === 1 ? "item" : "items"}`}
           </p>
         </div>
         <Button
@@ -244,7 +254,12 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
         </div>
       ) : media && media.length > 0 ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 transition-opacity ${
+              isPlaceholderData ? "opacity-60" : ""
+            }`}
+            aria-busy={isPlaceholderData}
+          >
             {media.map((item) => (
               <MediaCard
                 key={item.id}
@@ -254,12 +269,14 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
               />
             ))}
           </div>
-          {hasNextPage && (
+          {/* Hidden while the previous filter's results are shown, and
+              disabled during a refetch so it can't cancel it */}
+          {hasNextPage && !isPlaceholderData && (
             <div className="flex justify-center">
               <Button
                 variant="outline"
                 onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
+                disabled={isFetching}
               >
                 {isFetchingNextPage && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

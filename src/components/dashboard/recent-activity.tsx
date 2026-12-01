@@ -25,7 +25,7 @@ export function RecentActivity() {
 
   // Only the 6 most recent entries, or the first page of search results,
   // instead of the whole list
-  const { data, isLoading } = useMediaPage(
+  const { data, isLoading, isPlaceholderData } = useMediaPage(
     { search: query || undefined, sortBy: "updatedAt", sortOrder: "desc" },
     isSearching ? 30 : 6
   );
@@ -75,9 +75,13 @@ export function RecentActivity() {
         <CardHeader className="space-y-4">
           <div className="flex flex-row items-center justify-between">
             <CardTitle>
-              {isSearching ? `Search Results (${total})` : "Recent Activity"}
+              {!isSearching
+                ? "Recent Activity"
+                : isPlaceholderData
+                  ? "Searching..."
+                  : `Search Results (${total})`}
             </CardTitle>
-            {(isSearching ? total > (recentMedia?.length ?? 0) : total > 6) && (
+            {!isSearching && total > 6 && (
               <Link
                 href="/dashboard/all"
                 className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1"
@@ -110,14 +114,24 @@ export function RecentActivity() {
         </CardHeader>
         <CardContent>
           {recentMedia && recentMedia.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 transition-opacity ${
+                isPlaceholderData ? "opacity-60" : ""
+              }`}
+              aria-busy={isPlaceholderData}
+            >
               {recentMedia.map((item) => (
                 <MediaCard key={item.id} media={item} onEdit={handleEdit} onViewDetail={handleViewDetail} />
               ))}
+              {isSearching && !isPlaceholderData && total > recentMedia.length && (
+                <p className="col-span-full text-center text-sm text-muted-foreground">
+                  Showing {recentMedia.length} of {total} matches. Try a more specific keyword.
+                </p>
+              )}
             </div>
           ) : isSearching ? (
             <div className="py-8 text-center text-muted-foreground">
-              <p>No entries match &quot;{search.trim()}&quot;</p>
+              <p>No entries match &quot;{query}&quot;</p>
               <p className="text-sm">Try a different keyword</p>
             </div>
           ) : (
