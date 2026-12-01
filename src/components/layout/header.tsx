@@ -17,12 +17,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./theme-toggle";
 import { LogOut, Settings, User as UserIcon, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { PremiumBadge } from "@/components/plan-badge";
 
 interface HeaderProps {
   user: Pick<User, "id" | "username" | "email" | "avatarUrl" | "role">;
+  isPremium?: boolean;
 }
 
-export function Header({ user }: HeaderProps) {
+export function Header({ user, isPremium = false }: HeaderProps) {
   const signOut = useSignOut();
 
   const handleSignOut = async () => {
@@ -75,8 +77,9 @@ export function Header({ user }: HeaderProps) {
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">
+                  <p className="flex items-center gap-2 text-sm font-medium leading-none">
                     @{user.username}
+                    {isPremium && <PremiumBadge className="px-1.5 py-0 text-[10px]" />}
                   </p>
                   <p className="text-xs leading-none text-muted-foreground">
                     {user.email}
