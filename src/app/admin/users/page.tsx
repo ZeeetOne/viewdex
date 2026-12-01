@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin";
 import {
   Table,
   TableBody,
@@ -41,6 +42,8 @@ export default async function AdminUsersPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const q = (first(params.q) ?? "").trim().slice(0, 100);
   const requestedPage = Number.parseInt(first(params.page) ?? "1", 10);

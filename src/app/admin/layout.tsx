@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ArrowLeft, Users, LayoutDashboard } from "lucide-react";
@@ -10,28 +8,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser();
-
-  if (!authUser) {
-    redirect("/login");
-  }
-
-  // Get user from our database and check role
-  const user = await prisma.user.findUnique({
-    where: { id: authUser.id },
-    select: {
-      id: true,
-      username: true,
-      role: true,
-    },
-  });
-
-  if (!user || user.role !== "ADMIN") {
-    redirect("/dashboard");
-  }
+  const user = await requireAdmin();
 
   return (
     <div className="min-h-screen flex flex-col">
