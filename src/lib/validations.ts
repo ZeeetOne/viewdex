@@ -1,23 +1,37 @@
 import { z } from "zod";
 
+// Usernames and emails are stored lowercase so "John" and "john" are the
+// same account. Always parse them through these schemas before a lookup.
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, "Username must be at least 3 characters")
+  .max(20, "Username must be at most 20 characters")
+  .regex(
+    /^[a-zA-Z0-9_]+$/,
+    "Username can only contain letters, numbers, and underscores"
+  )
+  .transform((v) => v.toLowerCase());
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .email("Invalid email address")
+  .transform((v) => v.toLowerCase());
+
 // Auth validations
 export const loginSchema = z.object({
   identifier: z
     .string()
-    .min(3, "Username or email must be at least 3 characters"),
+    .trim()
+    .min(3, "Username or email must be at least 3 characters")
+    .transform((v) => v.toLowerCase()),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 export const registerSchema = z.object({
-  username: z
-    .string()
-    .min(3, "Username must be at least 3 characters")
-    .max(20, "Username must be at most 20 characters")
-    .regex(
-      /^[a-zA-Z0-9_]+$/,
-      "Username can only contain letters, numbers, and underscores"
-    ),
-  email: z.string().email("Invalid email address"),
+  username: usernameSchema,
+  email: emailSchema,
   password: z
     .string()
     .min(6, "Password must be at least 6 characters")
@@ -25,7 +39,7 @@ export const registerSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: emailSchema,
 });
 
 export const resetPasswordSchema = z.object({
@@ -36,14 +50,7 @@ export const resetPasswordSchema = z.object({
 });
 
 export const completeProfileSchema = z.object({
-  username: z
-    .string()
-    .min(3, "Username must be at least 3 characters")
-    .max(20, "Username must be at most 20 characters")
-    .regex(
-      /^[a-zA-Z0-9_]+$/,
-      "Username can only contain letters, numbers, and underscores"
-    ),
+  username: usernameSchema,
 });
 
 // Media validations

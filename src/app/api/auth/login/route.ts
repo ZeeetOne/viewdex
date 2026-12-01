@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     // Per IP + identifier, so one attacker can't lock out a user from elsewhere
     const limited = await rateLimit(
       "login",
-      `${getClientIp(request)}:${identifier.toLowerCase()}`
+      `${getClientIp(request)}:${identifier}`
     );
     if (limited) return limited;
 

@@ -20,13 +20,13 @@ export async function GET(request: Request) {
     if (!error && data.user) {
       // Check if user exists in our database
       const existingUser = await prisma.user.findUnique({
-        where: { email: data.user.email! },
+        where: { email: data.user.email!.toLowerCase() },
       });
 
       if (!existingUser) {
         // New OAuth user - redirect to complete profile
         return NextResponse.redirect(
-          `${origin}/complete-profile?email=${encodeURIComponent(data.user.email!)}`
+          `${origin}/complete-profile?email=${encodeURIComponent(data.user.email!.toLowerCase())}`
         );
       }
 

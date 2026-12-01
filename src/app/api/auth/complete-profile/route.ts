@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     await prisma.user.create({
       data: {
         id: user.id,
-        email: user.email,
+        email: user.email.toLowerCase(),
         username,
         provider: user.app_metadata?.provider === "google" ? "GOOGLE" : "EMAIL",
       },
