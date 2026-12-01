@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearClientCaches } from "@/hooks/use-sign-out";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +14,7 @@ import { Check, X } from "lucide-react";
 
 export function CompleteProfileForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
 
@@ -102,6 +105,8 @@ export function CompleteProfileForm() {
       }
 
       toast.success("Welcome to ViewDex!");
+      // Drop anything cached for a previous account in this tab
+      await clearClientCaches(queryClient);
       router.push("/dashboard");
       router.refresh();
     } catch {

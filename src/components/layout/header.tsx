@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { User } from "@prisma/client";
-import { createClient } from "@/lib/supabase/client";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,14 +23,11 @@ interface HeaderProps {
 }
 
 export function Header({ user }: HeaderProps) {
-  const router = useRouter();
+  const signOut = useSignOut();
 
   const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOut();
     toast.success("Signed out successfully");
-    router.push("/");
-    router.refresh();
   };
 
   const initials = user.username

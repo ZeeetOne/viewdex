@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearClientCaches } from "@/hooks/use-sign-out";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +15,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 export function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState<LoginInput>({
@@ -54,6 +57,8 @@ export function LoginForm() {
       }
 
       toast.success("Welcome back!");
+      // Drop anything cached for a previous account in this tab
+      await clearClientCaches(queryClient);
       router.push("/dashboard");
       router.refresh();
     } catch {
