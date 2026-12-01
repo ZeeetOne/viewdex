@@ -2,15 +2,14 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
 // Signing out and in again is a client-side navigation, so the React Query
 // cache would otherwise survive and show the previous account's data to the
 // next one until it refetches.
-export async function clearClientCaches(
-  queryClient: ReturnType<typeof useQueryClient>
-) {
+export async function clearClientCaches(queryClient: QueryClient) {
   queryClient.clear();
 
   // Service worker caches (next-pwa) can hold pages rendered for this user
@@ -28,11 +27,18 @@ export function useSignOut() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  return useCallback(async () => {
+  // Resolves to false when sign-out failed and the session is still active
+  return useCallback(async (): Promise<boolean> => {
     const supabase = createClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Could not sign out. Please try again.");
+      return false;
+    }
+
     await clearClientCaches(queryClient);
     router.push("/");
     router.refresh();
+    return true;
   }, [router, queryClient]);
 }

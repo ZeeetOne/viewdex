@@ -26,8 +26,9 @@ export function Header({ user }: HeaderProps) {
   const signOut = useSignOut();
 
   const handleSignOut = async () => {
-    await signOut();
-    toast.success("Signed out successfully");
+    if (await signOut()) {
+      toast.success("Signed out successfully");
+    }
   };
 
   const initials = user.username
