@@ -51,7 +51,8 @@ export async function middleware(request: NextRequest) {
   // If user is not authenticated and trying to access protected routes
   if (!user && (isDashboardRoute || isAdminRoute)) {
     const redirectUrl = new URL("/login", request.url);
-    redirectUrl.searchParams.set("redirectTo", pathname);
+    // Keep the query too, e.g. ?order_id= when returning from a payment
+    redirectUrl.searchParams.set("redirectTo", pathname + request.nextUrl.search);
     return NextResponse.redirect(redirectUrl);
   }
 

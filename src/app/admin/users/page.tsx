@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { isPremium } from "@/lib/plan";
 import { PremiumBadge } from "@/components/plan-badge";
 import { PlanControl } from "./plan-control";
+import { RecheckOrder } from "./recheck-order";
 import {
   Table,
   TableBody,
@@ -95,6 +96,19 @@ export default async function AdminUsersPage({
           {total} {q ? "matching" : "registered"} user{total === 1 ? "" : "s"}
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Payments</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            If a user paid but Premium isn&apos;t active (the Midtrans notification
+            failed), re-check the order here. Unpaid or unknown orders change nothing.
+          </p>
+          <RecheckOrder />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
