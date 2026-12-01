@@ -49,18 +49,25 @@ A media tracking web application for tracking your anime, manga, manhwa, and don
    ```
    Fill in your Supabase credentials.
 
-4. Enable the `pg_trgm` extension (used by the search indexes) in the
-   Supabase SQL editor of a **new** project:
-   ```sql
-   create extension if not exists pg_trgm with schema extensions;
+4. Apply the database migrations (they also enable `pg_trgm` and lock down
+   the Supabase Data API):
+   ```bash
+   npx prisma migrate deploy
    ```
 
-5. Push database schema (new/empty database only):
+5. To change the schema, edit `prisma/schema.prisma` and create a migration
+   against a local or development database, then commit it:
    ```bash
-   npx prisma db push
+   npx prisma migrate dev --name describe_the_change
    ```
-   > ⚠️ Do not run `db push` against the production database: it drops any
-   > table or column that is not in `prisma/schema.prisma`.
+   Production gets it with `npx prisma migrate deploy`.
+
+   > ⚠️ Never run `prisma db push` against production. It skips migrations
+   > and drops anything that is not in `prisma/schema.prisma`.
+   >
+   > `DIRECT_URL` must be reachable for Prisma CLI commands. Supabase's
+   > direct host (`db.<ref>.supabase.co`) is IPv6-only; on IPv4 networks use
+   > the **session pooler** URL (port 5432) instead.
 
 6. Run the development server:
    ```bash
