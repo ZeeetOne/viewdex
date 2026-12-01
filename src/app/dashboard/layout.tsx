@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/db";
 import { syncUserEmail } from "@/lib/user-sync";
+import { isPremium } from "@/lib/plan";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -29,6 +30,8 @@ export default async function DashboardLayout({
       email: true,
       avatarUrl: true,
       role: true,
+      plan: true,
+      planExpiresAt: true,
     },
   });
 
@@ -44,7 +47,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header user={user} />
+      <Header user={user} isPremium={isPremium(user)} />
       <div className="flex flex-1">
         <Sidebar />
         <main className="flex-1 overflow-auto pb-20 md:pb-0">

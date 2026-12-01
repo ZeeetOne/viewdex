@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
+import { isPremium } from "@/lib/plan";
+import { PremiumBadge } from "@/components/plan-badge";
+import { PlanControl } from "./plan-control";
 import {
   Table,
   TableBody,
@@ -76,6 +79,8 @@ export default async function AdminUsersPage({
       role: true,
       provider: true,
       createdAt: true,
+      plan: true,
+      planExpiresAt: true,
       _count: {
         select: { mediaItems: true },
       },
@@ -118,13 +123,14 @@ export default async function AdminUsersPage({
                   <TableHead>Provider</TableHead>
                   <TableHead className="text-right">Titles</TableHead>
                   <TableHead>Joined</TableHead>
+                  <TableHead>Plan</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {users.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="text-center text-muted-foreground"
                     >
                       No users found
@@ -152,6 +158,24 @@ export default async function AdminUsersPage({
                     </TableCell>
                     <TableCell>
                       {new Date(user.createdAt).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          {isPremium(user) ? (
+                            <PremiumBadge />
+                          ) : (
+                            <Badge variant="secondary">
+                              {user.plan === "PREMIUM" ? "Expired" : "Free"}
+                            </Badge>
+                          )}
+                          {user.plan === "PREMIUM" &&
+                            (user.planExpiresAt
+                              ? `until ${new Date(user.planExpiresAt).toLocaleDateString()}`
+                              : "no expiry")}
+                        </div>
+                        <PlanControl userId={user.id} username={user.username} />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
