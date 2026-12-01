@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, BookOpen, TrendingUp, List } from "lucide-react";
 import Link from "next/link";
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
+  await requireAdmin();
+
   const [userCount, mediaCount, recentUsers] = await Promise.all([
     prisma.user.count(),
     prisma.mediaItem.count(),
