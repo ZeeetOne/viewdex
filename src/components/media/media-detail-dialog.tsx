@@ -31,6 +31,7 @@ import {
   Loader2,
   Calendar,
   Clock,
+  ExternalLink,
 } from "lucide-react";
 import {
   getProgressLabel,
@@ -43,6 +44,19 @@ import {
 import { useUpdateProgress, useDeleteMedia, useMediaItem } from "@/hooks/use-media";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+
+// The site's name for the link, or null for anything that isn't a web URL
+// (only http(s) is accepted on save, but never render another protocol)
+function getWebsiteHost(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
 
 interface MediaDetailDialogProps {
   media: MediaItem | null;
@@ -71,6 +85,7 @@ export function MediaDetailDialog({
   const progressLabel = getProgressLabel(media.category);
   const unitLabel = isWatchCategory(media.category) ? "episode" : "chapter";
   const isCompleted = media.status === "COMPLETED";
+  const websiteHost = getWebsiteHost(media.websiteUrl);
   const canIncrement =
     !isCompleted && (!media.totalUnits || media.progress < media.totalUnits);
   const canDecrement = media.progress > 0;
@@ -110,6 +125,11 @@ export function MediaDetailDialog({
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle className="pr-8">{media.title}</DialogTitle>
+            {media.altTitles && (
+              <p className="pr-8 text-sm text-muted-foreground">
+                {media.altTitles}
+              </p>
+            )}
           </DialogHeader>
 
           <div className="space-y-4">
@@ -211,6 +231,32 @@ export function MediaDetailDialog({
                 </Button>
               </div>
             </div>
+
+            {/* Website */}
+            {websiteHost && media.websiteUrl && (
+              <a
+                href={media.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-lg border p-3 text-sm hover:bg-muted"
+              >
+                <ExternalLink className="h-4 w-4 flex-shrink-0" />
+                <span className="min-w-0 flex-1 truncate">
+                  {isWatchCategory(media.category) ? "Watch" : "Read"} on{" "}
+                  <span className="font-medium">{websiteHost}</span>
+                </span>
+              </a>
+            )}
+
+            {/* Description */}
+            {media.description && (
+              <div className="space-y-2">
+                <span className="text-sm font-medium">Description</span>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap rounded-lg border p-3">
+                  {media.description}
+                </p>
+              </div>
+            )}
 
             {/* Notes */}
             {media.notes && (

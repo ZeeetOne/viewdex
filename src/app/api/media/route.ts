@@ -36,6 +36,8 @@ export async function GET(request: Request) {
     if (search) {
       where.OR = [
         { title: { contains: search, mode: "insensitive" } },
+        { altTitles: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
         { notes: { contains: search, mode: "insensitive" } },
       ];
     }
@@ -100,6 +102,9 @@ export async function POST(request: Request) {
       data: {
         userId: user.id,
         title: validatedData.title,
+        altTitles: validatedData.altTitles?.trim() || null,
+        description: validatedData.description?.trim() || null,
+        websiteUrl: validatedData.websiteUrl || null,
         type: validatedData.type,
         category: validatedData.category,
         imageUrl: validatedData.imageUrl || null,

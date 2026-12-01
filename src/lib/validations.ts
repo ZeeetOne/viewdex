@@ -58,8 +58,19 @@ const MEDIA_TYPES = ["ANIME", "DONGHUA", "MOVIE", "MANGA", "MANHWA", "MANHUA", "
 const MEDIA_CATEGORIES = ["WATCH", "READ"] as const;
 const TRACK_STATUSES = ["IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED", "PLANNED"] as const;
 
+// Rendered as a link, so only web addresses: no javascript: or data: URLs
+const webUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "Website URL is too long")
+  .url("Invalid URL")
+  .refine((v) => /^https?:\/\//i.test(v), "Website URL must start with http:// or https://");
+
 export const createMediaSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title is too long"),
+  altTitles: z.string().max(500, "Alternative titles are too long").optional(),
+  description: z.string().max(2000, "Description is too long").optional(),
+  websiteUrl: webUrlSchema.optional().or(z.literal("")),
   type: z.enum(MEDIA_TYPES),
   category: z.enum(MEDIA_CATEGORIES),
   imageUrl: z.string().url("Invalid URL").optional().or(z.literal("")),

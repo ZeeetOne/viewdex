@@ -62,6 +62,9 @@ function getInitialFormData(editMedia?: MediaItem | null, filterCategory?: Media
   if (editMedia) {
     return {
       title: editMedia.title,
+      altTitles: editMedia.altTitles || "",
+      description: editMedia.description || "",
+      websiteUrl: editMedia.websiteUrl || "",
       type: editMedia.type,
       category: editMedia.category,
       imageUrl: editMedia.imageUrl || "",
@@ -79,6 +82,9 @@ function getInitialFormData(editMedia?: MediaItem | null, filterCategory?: Media
 
   return {
     title: "",
+    altTitles: "",
+    description: "",
+    websiteUrl: "",
     type: defaultType,
     category: defaultCategory,
     imageUrl: "",
@@ -199,6 +205,21 @@ function MediaFormContent({
           {errors.title && (
             <p className="text-sm text-destructive">{errors.title}</p>
           )}
+        </div>
+
+        {/* Alternative titles */}
+        <div className="grid gap-2">
+          <Label htmlFor="altTitles">Alternative Titles</Label>
+          <Input
+            id="altTitles"
+            placeholder="Other names, separated by commas"
+            value={formData.altTitles || ""}
+            onChange={(e) =>
+              setFormData({ ...formData, altTitles: e.target.value })
+            }
+            maxLength={500}
+            disabled={isLoading}
+          />
         </div>
 
         {/* Type and Status */}
@@ -322,6 +343,40 @@ function MediaFormContent({
               setFormData({ ...formData, imageUrl: e.target.value })
             }
             disabled={isLoading}
+          />
+        </div>
+
+        {/* Website */}
+        <div className="grid gap-2">
+          <Label htmlFor="websiteUrl">
+            Where to {isWatch ? "Watch" : "Read"}
+          </Label>
+          <Input
+            id="websiteUrl"
+            type="url"
+            placeholder="https://..."
+            value={formData.websiteUrl || ""}
+            onChange={(e) =>
+              setFormData({ ...formData, websiteUrl: e.target.value })
+            }
+            maxLength={500}
+            disabled={isLoading}
+          />
+        </div>
+
+        {/* Description */}
+        <div className="grid gap-2">
+          <Label htmlFor="description">Description</Label>
+          <Textarea
+            id="description"
+            placeholder="What is it about?"
+            value={formData.description || ""}
+            onChange={(e) =>
+              setFormData({ ...formData, description: e.target.value })
+            }
+            maxLength={2000}
+            disabled={isLoading}
+            rows={3}
           />
         </div>
 
