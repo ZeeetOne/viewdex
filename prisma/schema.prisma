@@ -51,11 +51,16 @@ model MediaItem {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // Media Info
-  title      String
-  type       MediaType
-  category   MediaCategory
-  imageUrl   String?
-  totalUnits Int? // episodes for watch, chapters for read (null = ongoing)
+  title       String
+  // Other names for the title, free text (e.g. comma-separated); searched
+  altTitles   String?
+  description String?
+  // Where it is watched or read
+  websiteUrl  String?
+  type        MediaType
+  category    MediaCategory
+  imageUrl    String?
+  totalUnits  Int? // episodes for watch, chapters for read (null = ongoing)
 
   // Tracking
   status   TrackStatus @default(PLANNED)
@@ -77,6 +82,8 @@ model MediaItem {
   // (needs the pg_trgm extension, created in prisma/migrations/0_init)
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "MediaItem_title_trgm_idx")
   @@index([notes(ops: raw("gin_trgm_ops"))], type: Gin, map: "MediaItem_notes_trgm_idx")
+  @@index([altTitles(ops: raw("gin_trgm_ops"))], type: Gin, map: "MediaItem_altTitles_trgm_idx")
+  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin, map: "MediaItem_description_trgm_idx")
 }
 
 enum MediaCategory {

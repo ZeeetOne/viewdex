@@ -80,6 +80,12 @@ export async function PATCH(
     if (validatedData.imageUrl !== undefined) {
       updateData.imageUrl = validatedData.imageUrl || null;
     }
+    // Cleared fields are stored as null, not ""
+    for (const field of ["altTitles", "description", "websiteUrl"] as const) {
+      if (validatedData[field] !== undefined) {
+        updateData[field] = validatedData[field]?.trim() || null;
+      }
+    }
 
     // Resolve the values the item will have after this update, so checks use
     // the new totalUnits/progress instead of the stale ones in the database

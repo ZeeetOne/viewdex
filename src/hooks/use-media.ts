@@ -170,6 +170,9 @@ export function useUpdateMedia() {
       if (updatedFields.length === 1) {
         const fieldLabels: Record<string, string> = {
           title: "Title",
+          altTitles: "Alternative titles",
+          description: "Description",
+          websiteUrl: "Website",
           status: "Status",
           rating: "Rating",
           notes: "Notes",

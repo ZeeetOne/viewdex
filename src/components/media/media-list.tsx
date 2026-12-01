@@ -175,7 +175,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search title or notes..."
+            placeholder="Search titles, description or notes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             maxLength={200}
