@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { Check, X, Loader2 } from "lucide-react";
 
 interface SettingsFormProps {
@@ -216,12 +216,7 @@ export function SettingsForm({ user }: SettingsFormProps) {
     }
   };
 
-  const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/");
-    router.refresh();
-  };
+  const handleSignOut = useSignOut();
 
   const isUsernameChanged = newUsername !== user.username;
   const isEmailChanged = newEmail.toLowerCase() !== user.email.toLowerCase();
