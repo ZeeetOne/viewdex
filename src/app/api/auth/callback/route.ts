@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       if (!existingUser) {
         // New OAuth user - redirect to complete profile
         return NextResponse.redirect(
-          `${origin}/complete-profile?email=${encodeURIComponent(data.user.email!)}`
+          `${origin}/complete-profile?email=${encodeURIComponent(data.user.email!.toLowerCase())}`
         );
       }
 
