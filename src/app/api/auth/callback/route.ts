@@ -18,10 +18,10 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const cookieStore = await cookies();
-  const nextCookie = cookieStore.get(OAUTH_NEXT_COOKIE)?.value;
+  // cookies() already URI-decodes values; decoding again would mangle
+  // "%" escapes in the path and throw on a stray "%"
   const next = safeRedirectPath(
-    searchParams.get("next") ??
-      (nextCookie ? decodeURIComponent(nextCookie) : null)
+    searchParams.get("next") ?? cookieStore.get(OAUTH_NEXT_COOKIE)?.value
   );
 
   if (code) {

@@ -14,11 +14,11 @@ export function OAuthButtons({ next }: { next?: string }) {
     setIsLoading(true);
     const supabase = createClient();
 
-    if (next) {
-      document.cookie = `${OAUTH_NEXT_COOKIE}=${encodeURIComponent(next)}; Path=/api/auth/callback; Max-Age=600; SameSite=Lax${
-        window.location.protocol === "https:" ? "; Secure" : ""
-      }`;
-    }
+    // Always write the cookie (empty + expired when there is no `next`) so a
+    // value left over from an abandoned sign-in can't be picked up
+    document.cookie = `${OAUTH_NEXT_COOKIE}=${next ? encodeURIComponent(next) : ""}; Path=/api/auth/callback; Max-Age=${next ? 600 : 0}; SameSite=Lax${
+      window.location.protocol === "https:" ? "; Secure" : ""
+    }`;
 
     await supabase.auth.signInWithOAuth({
       provider: "google",
