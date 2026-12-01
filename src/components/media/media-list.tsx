@@ -163,6 +163,7 @@ export function MediaList({ type, types, category, title }: MediaListProps) {
             placeholder="Search title or notes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            maxLength={200}
             className="pl-9"
           />
         </div>

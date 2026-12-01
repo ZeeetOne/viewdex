@@ -47,13 +47,17 @@ export const completeProfileSchema = z.object({
 });
 
 // Media validations
+const MEDIA_TYPES = ["ANIME", "DONGHUA", "MOVIE", "MANGA", "MANHWA", "MANHUA", "OTHER"] as const;
+const MEDIA_CATEGORIES = ["WATCH", "READ"] as const;
+const TRACK_STATUSES = ["IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED", "PLANNED"] as const;
+
 export const createMediaSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title is too long"),
-  type: z.enum(["ANIME", "DONGHUA", "MOVIE", "MANGA", "MANHWA", "MANHUA", "OTHER"]),
-  category: z.enum(["WATCH", "READ"]),
+  type: z.enum(MEDIA_TYPES),
+  category: z.enum(MEDIA_CATEGORIES),
   imageUrl: z.string().url("Invalid URL").optional().or(z.literal("")),
   totalUnits: z.number().int().positive().optional().nullable(),
-  status: z.enum(["IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED", "PLANNED"]),
+  status: z.enum(TRACK_STATUSES),
   progress: z.number().int().min(0).default(0),
   rating: z.number().int().min(1).max(10).optional().nullable(),
   notes: z.string().max(1000, "Notes are too long").optional(),
@@ -69,6 +73,26 @@ export const updateProgressSchema = z.object({
   progress: z.number().int().min(0),
 });
 
+// Query params for GET /api/media. Empty strings count as "not set".
+const optionalParam = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" || v === null ? undefined : v), schema.optional());
+
+export const mediaQuerySchema = z.object({
+  type: optionalParam(z.enum(MEDIA_TYPES, "Invalid type")),
+  category: optionalParam(z.enum(MEDIA_CATEGORIES, "Invalid category")),
+  status: optionalParam(z.enum(TRACK_STATUSES, "Invalid status")),
+  search: optionalParam(z.string().trim().max(200, "Search is too long")),
+  sortBy: optionalParam(
+    z.enum(
+      ["updatedAt", "createdAt", "title", "rating", "progress", "status"],
+      "Invalid sortBy"
+    )
+  ).transform((v) => v ?? "updatedAt"),
+  sortOrder: optionalParam(z.enum(["asc", "desc"], "Invalid sortOrder")).transform(
+    (v) => v ?? "desc"
+  ),
+});
+
 // Types
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
@@ -78,3 +102,4 @@ export type CompleteProfileInput = z.infer<typeof completeProfileSchema>;
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;
 export type UpdateMediaInput = z.infer<typeof updateMediaSchema>;
 export type UpdateProgressInput = z.infer<typeof updateProgressSchema>;
+export type MediaQuery = z.infer<typeof mediaQuerySchema>;
