@@ -42,7 +42,7 @@ export function Header({ user, isPremium = false }: HeaderProps) {
       <div className="flex h-14 items-center px-4">
         {/* Logo */}
         <Link
-          href="/"
+          href="/dashboard"
           className="flex items-center gap-2 font-bold text-xl md:mr-6"
         >
           <Image
