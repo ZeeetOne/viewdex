@@ -41,22 +41,29 @@ export function Header({ user, isPremium = false }: HeaderProps) {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-14 items-center px-4">
         {/* Logo */}
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2 font-bold text-xl md:mr-6"
-        >
-          <Image
-            src="/icons/icon-192x192.png"
-            alt="ViewDex"
-            width={28}
-            height={28}
-            className="rounded-md"
-            priority
-          />
-          <span className="hidden sm:inline">
-            <span className="text-primary">View</span>Dex
-          </span>
-        </Link>
+        <div className="flex items-center gap-2 md:mr-6">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2 font-bold text-xl"
+          >
+            <Image
+              src="/icons/icon-192x192.png"
+              alt="ViewDex"
+              width={28}
+              height={28}
+              className="rounded-md"
+              priority
+            />
+            <span className="hidden sm:inline">
+              <span className="text-primary">View</span>Dex
+            </span>
+          </Link>
+          {isPremium && (
+            <Link href="/dashboard/settings" aria-label="Premium plan">
+              <PremiumBadge className="px-2 py-0.5 text-xs" />
+            </Link>
+          )}
+        </div>
 
         {/* Spacer */}
         <div className="flex-1" />
