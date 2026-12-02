@@ -5,7 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "ViewDex - Track What You Watch & Read",
     short_name: "ViewDex",
     description: "Track your anime, donghua, manga, manhwa, and comics",
-    start_url: "/",
+    // Keeps the app's identity from when start_url was "/", so installed
+    // copies update to the new start_url instead of counting as another app
+    id: "/",
+    // Signed-in users land on their list; middleware sends others to /login
+    start_url: "/dashboard",
     display: "standalone",
     background_color: "#0a0a0a",
     theme_color: "#0a0a0a",

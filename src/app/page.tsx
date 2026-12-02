@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tv, BookOpen, Star, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { InstalledAppRedirect } from "@/components/layout/installed-app-redirect";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -11,6 +12,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      {user && <InstalledAppRedirect />}
       {/* Header */}
       <header className="px-4">
         <div className="container mx-auto flex h-16 max-w-5xl items-center justify-between">
