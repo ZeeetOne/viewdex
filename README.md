@@ -20,7 +20,7 @@ A media tracking web application for tracking your anime, manga, manhwa, and don
 - **ORM**: Prisma
 - **Authentication**: Supabase Auth
 - **State Management**: TanStack Query
-- **PWA**: @ducanh2912/next-pwa
+- **PWA**: web app manifest + a minimal service worker (`public/sw.js`, offline page only)
 
 ## Getting Started
 

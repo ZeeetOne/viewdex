@@ -1,23 +1,4 @@
 import type { NextConfig } from "next";
-import withPWAInit from "@ducanh2912/next-pwa";
-
-const withPWA = withPWAInit({
-  dest: "public",
-  // Off: pages like /dashboard are rendered per user, and caching them on
-  // client navigation could serve one account's page to the next account
-  // signed in on the same device.
-  cacheOnFrontEndNav: false,
-  aggressiveFrontEndNavCaching: false,
-  // Off: the reload ran whenever a phone's connection came back, often just
-  // from switching apps, and threw away a half-filled form. React Query
-  // refetches on reconnect by itself.
-  reloadOnOnline: false,
-  disable: process.env.NODE_ENV === "development",
-  workboxOptions: {
-    disableDevLogs: true,
-  },
-});
-
 const isDev = process.env.NODE_ENV === "development";
 
 // The browser talks to Supabase directly (OAuth, password reset), over
@@ -76,17 +57,21 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
-        // Not on the service worker scripts: a CSP there would govern the
-        // worker's own fetches and block caching of cross-origin covers
-        source: "/((?!sw\\.js|workbox-|swe-worker-).*)",
+        source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
         ],
       },
+      {
+        // Browsers check for a new worker on every navigation; don't let a
+        // CDN or the HTTP cache hold on to an old one
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
     ];
   },
-  // Empty turbopack config to allow PWA webpack config to work
-  turbopack: {},
 };
 
-export default withPWA(nextConfig);
+export default nextConfig;
