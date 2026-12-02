@@ -15,11 +15,16 @@ export async function clearClientCaches(queryClient: QueryClient) {
   // An unsaved add/edit form belongs to this account too
   clearMediaFormDraft();
 
-  // Service worker caches (next-pwa) can hold pages rendered for this user
+  // Defensive: public/sw.js caches only the offline page, but clear anything
+  // else in Cache Storage in case a page was ever stored for this user
   if (typeof window !== "undefined" && "caches" in window) {
     try {
       const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
+      await Promise.all(
+        keys
+          .filter((key) => !key.startsWith("viewdex-offline-"))
+          .map((key) => caches.delete(key))
+      );
     } catch {
       // Cache Storage can be unavailable (private mode); nothing to clear
     }
