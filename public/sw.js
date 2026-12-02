@@ -5,7 +5,8 @@
 
 const CACHE = "viewdex-offline-v1";
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192x192.png"];
+const ICON_URL = "/icons/icon-192x192.png";
+const PRECACHE = [OFFLINE_URL, ICON_URL];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -33,8 +34,20 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  if (request.method !== "GET") return;
+
+  // The offline page's icon: from the network, or the precached copy when
+  // there is none (otherwise the offline page shows a broken image)
+  const url = new URL(request.url);
+  if (request.mode !== "navigate" && url.origin === self.location.origin && url.pathname === ICON_URL) {
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match(ICON_URL)) || Response.error())
+    );
+    return;
+  }
+
   // Everything else goes straight to the network as if there were no worker
-  if (request.mode !== "navigate" || request.method !== "GET") return;
+  if (request.mode !== "navigate") return;
 
   event.respondWith(
     (async () => {
