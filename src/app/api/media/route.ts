@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { createMediaSchema, mediaQuerySchema } from "@/lib/validations";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { buildMediaCreateData } from "@/lib/media-mutations";
 
 export async function GET(request: Request) {
   try {
@@ -84,38 +85,8 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const validatedData = result.data;
-
-    const { totalUnits } = validatedData;
-    let { progress, status } = validatedData;
-    if (totalUnits && progress > totalUnits) {
-      progress = totalUnits;
-    }
-    if (totalUnits && status === "COMPLETED") {
-      progress = totalUnits;
-    } else if (totalUnits && progress >= totalUnits && status === "IN_PROGRESS") {
-      status = "COMPLETED";
-    }
-    const now = new Date();
-
     const media = await prisma.mediaItem.create({
-      data: {
-        userId: user.id,
-        title: validatedData.title,
-        altTitles: validatedData.altTitles?.trim() || null,
-        description: validatedData.description?.trim() || null,
-        websiteUrl: validatedData.websiteUrl || null,
-        type: validatedData.type,
-        category: validatedData.category,
-        imageUrl: validatedData.imageUrl || null,
-        totalUnits,
-        status,
-        progress,
-        rating: validatedData.rating,
-        notes: validatedData.notes,
-        startedAt: status === "IN_PROGRESS" || status === "COMPLETED" ? now : null,
-        completedAt: status === "COMPLETED" ? now : null,
-      },
+      data: buildMediaCreateData(user.id, result.data),
     });
 
     return NextResponse.json(media, { status: 201 });

@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { StatsCards } from "@/components/dashboard/stats-cards";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { AddTitleButton } from "@/components/dashboard/add-title-button";
+import { AiCommand } from "@/components/dashboard/ai-command";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -22,6 +23,7 @@ export default function DashboardPage() {
       </div>
 
       <StatsCards />
+      <AiCommand />
       <RecentActivity />
     </div>
   );

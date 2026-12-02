@@ -85,6 +85,16 @@ NEXT_PUBLIC_SUPABASE_URL="https://xxx.supabase.co"
 NEXT_PUBLIC_SUPABASE_ANON_KEY="eyJ..."
 ```
 
+### AI commands eval
+
+AI commands (Premium) call the Claude API. Before changing the prompt, tools
+or model in `src/lib/ai/command.ts`, run the eval against a **local** database
+(it reseeds its own test user and makes billed API requests):
+
+```bash
+DATABASE_URL=postgresql://postgres:test@127.0.0.1:6543/viewdex ANTHROPIC_API_KEY=... npx tsx scripts/eval-ai-commands.ts
+```
+
 ## Deployment
 
 ### Vercel (Recommended)
