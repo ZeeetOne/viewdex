@@ -18,6 +18,14 @@ function serverKey(): string {
   return key;
 }
 
+// Midtrans signs notifications with the Signature Secret Key, a separate key
+// from the server keys used for API auth
+function signatureKey(): string {
+  const key = process.env.MIDTRANS_SIGNATURE_KEY;
+  if (!key) throw new Error("MIDTRANS_SIGNATURE_KEY is not set");
+  return key;
+}
+
 function authHeader(): string {
   return `Basic ${Buffer.from(`${serverKey()}:`).toString("base64")}`;
 }
@@ -101,7 +109,7 @@ export interface MidtransStatus {
 }
 
 // Midtrans signs notifications with
-// SHA512(order_id + status_code + gross_amount + server key)
+// SHA512(order_id + status_code + gross_amount + signature secret key)
 export function isValidSignature(body: {
   order_id?: unknown;
   status_code?: unknown;
@@ -119,7 +127,7 @@ export function isValidSignature(body: {
   }
 
   const expected = createHash("sha512")
-    .update(order_id + status_code + gross_amount + serverKey())
+    .update(order_id + status_code + gross_amount + signatureKey())
     .digest("hex");
 
   const a = Buffer.from(expected);
