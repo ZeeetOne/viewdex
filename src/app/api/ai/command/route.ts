@@ -6,7 +6,7 @@ import { requirePremium } from "@/lib/premium";
 import { rateLimit } from "@/lib/rate-limit";
 import { AI_COMMAND_MAX_LENGTH, runAiCommand, type Proposal } from "@/lib/ai/command";
 import { prismaCommandStore } from "@/lib/ai/store";
-import { getAiQuota } from "@/lib/ai/quota";
+import { finishAiCommand, getAiQuota, reserveAiCommand } from "@/lib/ai/quota";
 import { buildMediaCreateData, resolveMediaUpdate } from "@/lib/media-mutations";
 
 // A command is a few model round trips
@@ -22,7 +22,7 @@ const bodySchema = z.object({
 
 let client: Anthropic | null = null;
 function getClient() {
-  client ??= new Anthropic({ timeout: 45_000, maxRetries: 1 });
+  client ??= new Anthropic({ timeout: 30_000, maxRetries: 1 });
   return client;
 }
 
@@ -63,8 +63,7 @@ export async function POST(request: Request) {
   const { user, error } = await requirePremium();
   if (error) return error;
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error("ANTHROPIC_API_KEY is not set: AI commands are disabled");
+  if (!process.env.ANTHROPIC_API_KEY || process.env.AI_COMMANDS_DISABLED === "true") {
     return NextResponse.json(
       { error: "AI commands are not available right now." },
       { status: 503 }
@@ -85,13 +84,21 @@ export async function POST(request: Request) {
   const limited = await rateLimit("aiCommand", user.id);
   if (limited) return limited;
 
-  const quota = await getAiQuota(user.id);
-  if (quota.remaining <= 0) {
+  const reservation = await reserveAiCommand(user.id);
+  if (!reservation.ok) {
     return NextResponse.json(
-      { error: "Daily AI command limit reached. Try again tomorrow.", code: "AI_QUOTA", ...quota },
+      {
+        error:
+          reservation.reason === "user"
+            ? "You've used your AI commands for now. Try again later."
+            : "AI commands are busy right now. Try again tomorrow.",
+        code: "AI_QUOTA",
+        ...reservation.quota,
+      },
       { status: 429 }
     );
   }
+  const { logId, quota } = reservation;
 
   let action = "command:error";
   try {
@@ -109,7 +116,7 @@ export async function POST(request: Request) {
         reply: "",
         proposals: [],
         applied: null,
-        remaining: quota.remaining - 1,
+        quota,
       });
     }
 
@@ -129,7 +136,7 @@ export async function POST(request: Request) {
       reply: result.reply,
       proposals: result.proposals,
       applied,
-      remaining: quota.remaining - 1,
+      quota,
     });
   } catch (err) {
     console.error("AI command error:", err);
@@ -139,11 +146,7 @@ export async function POST(request: Request) {
       { status }
     );
   } finally {
-    // Every attempt counts toward the quota and the audit log
-    await prisma.aiUsageLog
-      .create({
-        data: { userId: user.id, action, succeeded: !action.endsWith(":error") },
-      })
-      .catch((logError) => console.error("AI usage log error:", logError));
+    // Errors don't count toward the quota but stay in the audit log
+    await finishAiCommand(logId, action, action !== "command:error");
   }
 }

@@ -11,11 +11,13 @@ import { Input } from "@/components/ui/input";
 import type { Proposal, TrackedFields } from "@/lib/ai/command";
 import { getProgressLabel, getStatusLabel } from "@/lib/media-utils";
 
-const MAX_LENGTH = 500;
+const MAX_LENGTH = 300;
 
 interface Quota {
-  limit: number;
-  used: number;
+  dailyLimit: number;
+  monthlyLimit: number;
+  usedToday: number;
+  usedMonth: number;
   remaining: number;
 }
 
@@ -24,7 +26,7 @@ interface CommandResponse {
   reply: string;
   proposals: Proposal[];
   applied: { id: string } | null;
-  remaining: number;
+  quota: Quota;
 }
 
 class ApiError extends Error {
@@ -126,9 +128,7 @@ export function AiCommand() {
         })
       ),
     onSuccess: (data) => {
-      queryClient.setQueryData<Quota>(["ai-quota"], (old) =>
-        old ? { ...old, remaining: data.remaining, used: old.limit - data.remaining } : old
-      );
+      queryClient.setQueryData<Quota>(["ai-quota"], data.quota);
 
       if (data.outcome !== "ok") {
         setReply(
@@ -223,7 +223,12 @@ export function AiCommand() {
         ) : (
           quota.data && (
             <span className="text-xs text-muted-foreground">
-              {quota.data.remaining}/{quota.data.limit} left today
+              {quota.data.remaining} left
+              <span className="hidden sm:inline">
+                {" "}
+                · {quota.data.usedToday}/{quota.data.dailyLimit} today, {quota.data.usedMonth}/
+                {quota.data.monthlyLimit} this month
+              </span>
             </span>
           )
         )}
@@ -258,7 +263,8 @@ export function AiCommand() {
         )}
         {outOfQuota && !locked && (
           <p className="text-sm text-muted-foreground">
-            You&apos;ve used today&apos;s AI commands. Try again tomorrow.
+            You&apos;ve used your AI commands for now ({quota.data?.dailyLimit} a day,{" "}
+            {quota.data?.monthlyLimit} per 30 days).
           </p>
         )}
 

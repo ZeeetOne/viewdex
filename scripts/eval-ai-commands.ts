@@ -12,8 +12,8 @@ import { runAiCommand, type CommandResult, type Proposal } from "@/lib/ai/comman
 
 const EVAL_USER = "00000000-0000-4000-8000-0000000000e1";
 
-// Per million tokens, claude-opus-5-5
-const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 };
+// Per million tokens, claude-haiku-5-5 (prompts under 100K tokens)
+const PRICE = { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 };
 
 const SEED = [
   { title: "Solo Leveling", type: "MANHWA", status: "IN_PROGRESS", progress: 28, totalUnits: 200 },
